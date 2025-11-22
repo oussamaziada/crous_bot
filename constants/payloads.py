@@ -6,8 +6,8 @@ API_PAYLOAD = {
     "sector": None,
     "occupationModes": [],
     "location": [
-        {"lon": 1.4462445, "lat": 49.241431},
-        {"lon": 3.5592208, "lat": 48.1201456}
+        {"lon": 7.1819535, "lat": 43.7607635},
+        {"lon": 7.323912, "lat": 43.6454189}
     ],
     "residence": None,
     "precision": 4,

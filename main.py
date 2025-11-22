@@ -14,25 +14,18 @@ TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
 CHANNEL_CHAT_ID = os.getenv("CHANNEL_CHAT_ID")
 
-# Health monitor bot credentials
-# Health monitor bot credentials
-HEALTH_BOT_TOKEN = os.getenv("HEALTH_BOT_TOKEN")
-HEALTH_CHAT_ID = os.getenv("HEALTH_CHAT_ID")
-NEW_HEALTH_CHANNEL_CHAT_ID = os.getenv("NEW_HEALTH_CHANNEL_CHAT_ID")  # Add this line
 
 # API endpoint
-API_URL = "https://trouverunlogement.lescrous.fr/api/fr/search/44"
+API_URL = "https://trouverunlogement.lescrous.fr/api/fr/search/42"
 
 # Polling intervals
 POLL_INTERVAL = 20  # Monitor interval
-HEALTH_INTERVAL = 300  # Health message interval (5 minutes)
 
 # Store the previous total value
 previous_total = None
 
 # Initialize bots
 main_bot = Bot(token=TELEGRAM_TOKEN)
-health_bot = Bot(token=HEALTH_BOT_TOKEN)
 
 
 def fetch_data():
@@ -41,6 +34,7 @@ def fetch_data():
     """
     try:
         response = requests.post(API_URL, json=API_PAYLOAD)
+        print(f"API response status: {response.status_code} - {response.text}")
         if response.status_code == 200:
             return response.json()
         else:
@@ -101,7 +95,7 @@ async def monitor_total_value():
                         residences_info.append(f"🏠 •{name}•\n📍 {address}\n🔗 [View Residence]\nLink: {link}\n")
 
                         # Track current Paris addresses with names
-                        if "strasbourg" in address.lower():
+                        if "nice" in address.lower():
                             current_paris_addresses[address] = (name, link)
 
                     # Combine all residence info into the message
@@ -117,7 +111,7 @@ async def monitor_total_value():
 
                     if new_paris_addresses:
                         # Format the special alert for Paris addresses
-                        paris_alert = "🌟 •Special Alert: Residences in Paris• 🌟\n\n"
+                        paris_alert = "🌟 •Special Alert: Residences in Nice 🌟\n\n"
                         for address, (name, link) in new_paris_addresses.items():
                             paris_alert += f"🏢 •{name}•\n📍 {address}\n🔗 [View Residence]({link})\n\n"
 
@@ -134,64 +128,15 @@ async def monitor_total_value():
         await asyncio.sleep(POLL_INTERVAL)
 
 
-async def health_monitor():
-    """
-    Periodically send a health message to the health monitor bot with the current number of CROUS entries
-    and a formatted list of all residence names, addresses, and links.
-    """
-    while True:
-        try:
-            data = fetch_data()
-            if data:
-                current_total = data["results"]["total"]["value"]
-
-                # Initialize the health message
-                health_message = (
-                    "✅ •Health Check• ✅\n\n"
-                    "The bot is alive and functioning correctly! 🚀\n\n"
-                    f"🔢 •Current CROUS Count•: {current_total}\n\n"
-                    "🏢 •List of Residences•:\n\n"
-                )
-
-                # Include all residence names, addresses, and links
-                items = data["results"]["items"]
-                residences_info = []
-                for item in items:
-                    residence = item.get("residence", {})
-                    name = residence.get("label", "Unknown Name")
-                    address = residence.get("address", "Unknown Address")
-                    id_ = item.get("id", "Unknown ID")
-                    link = f"https://trouverunlogement.lescrous.fr/tools/42/accommodations/{id_}"
-
-                    residences_info.append(f"🏠 •{name}•\n📍 {address}\n🔗 [View Residence]({link})\n")
-
-                # Add the residence info to the health message
-                health_message += "\n".join(residences_info)
-
-                # Send health message to both the private chat and the new channel
-                await send_telegram_message(health_bot, [HEALTH_CHAT_ID, NEW_HEALTH_CHANNEL_CHAT_ID], health_message)
-            else:
-                # If data fetching fails
-                health_message = (
-                    "⚠️ •Health Check• ⚠️\n\n"
-                    "The bot is alive but failed to fetch data from the API. ❌"
-                )
-                await send_telegram_message(health_bot, [HEALTH_CHAT_ID, NEW_HEALTH_CHANNEL_CHAT_ID], health_message)
-        except Exception as e:
-            print(f"Error in health monitor: {e}")
-
-        await asyncio.sleep(HEALTH_INTERVAL)
 
 async def main():
     """
     Run the monitoring and health monitor tasks concurrently.
     """
     monitor_task = asyncio.create_task(monitor_total_value())
-    health_task = asyncio.create_task(health_monitor())
 
-    await asyncio.gather(monitor_task, health_task)
+    await asyncio.gather(monitor_task)
 
 
 if __name__ == "__main__":
-    print("Monitoring started with health check. Press Ctrl+C to stop.")
     asyncio.run(main())
